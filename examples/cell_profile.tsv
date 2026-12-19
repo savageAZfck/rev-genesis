@@ -1,0 +1,27 @@
+# rev-genesis single-cell profile (decimal values, quantized to 1/1000)
+# 16 CpG methylation deviations around the somatic baseline
+cpg 0 0.018
+cpg 1 -0.014
+cpg 2 0.011
+cpg 3 -0.009
+cpg 4 0.007
+cpg 5 -0.006
+cpg 6 0.005
+cpg 7 -0.004
+cpg 8 0.003
+cpg 9 -0.002
+cpg 10 0.002
+cpg 11 -0.001
+cpg 12 0.001
+cpg 13 0.000
+cpg 14 -0.001
+cpg 15 0.001
+# GRN transcription-factor state in permille
+factor o 0.120
+factor s 0.110
+factor k 0.100
+factor m 0.090
+factor somatic 0.640
+factor p53 0.480
+factor stress 0.160
+factor age 0.780

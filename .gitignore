@@ -1,0 +1,9 @@
+/artifacts/
+/build/
+/coyote_out/
+/data/raw/
+/target/
+/tools/ane_cell/target/
+*.o
+*.dSYM/
+.DS_Store
