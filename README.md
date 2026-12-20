@@ -58,11 +58,12 @@ Three different things live in this repository. Do not mix them up.
 
 ```sh
 make build      # build Rust host and ANE builder (offline)
-make data       # download public Horvath 2013 + GSE54848 data and verify SHA-256
+make data       # download public Horvath 2013 + GSE54848 + GSE40279 + GSE41169 data, verify SHA-256
 make gen        # regenerate ANE data matrices in examples/
 make real       # compute real Horvath DNAm ages -> artifacts/real_clock_report.json
+make validate_external # score two independent whole-blood cohorts -> artifacts/external_GSE*.json
 make rev_kernels # regenerate src/horvath_rev.cy + src/oskm_traj_rev.cy from real data
-make prove      # run every fail-closed proof harness (code + real data + rev strata)
+make prove      # run every fail-closed proof harness (code + real data + external cohorts + rev strata)
 ```
 
 `COYOTE` overrides the `coyote-apple` binary path (default
@@ -77,6 +78,7 @@ make prove_systemic  # 14-tissue tensor, fixed-point encoder, minimal pulse-wind
 make prove_verifier  # three-plane parity + safety audits + deterministic certificate
 make prove_negative  # fail-closed negative tests (DP, teratoma, organ gate, revck, ANE tamper, encoder)
 make prove_real      # real Horvath clock on GSE54848, determinism, standalone scorer
+make prove_external  # independent GSE40279 + GSE41169 validation, determinism, missing-probe rejection
 make prove_rev_clock # fixed-point .cy parity, revcheck/rev_emit, enc_rev+dp, revtrain, HWX ANE
 make prove           # all of the above
 ```
@@ -244,6 +246,57 @@ starts between days 3 and 7), and a logistic fit gives floor -1.75 years, top
 is byte-identical across repeated runs. These data end in fully reprogrammed
 iPSCs; they are not a partial in-vivo reprogramming result.
 
+## Independent external cohort validation
+
+`make prove_external` scores two additional public whole-blood 450K cohorts
+with the same published 353-CpG Horvath model. It reads chronological age
+from GEO metadata, uses only samples with all 353 CpGs, imputes nothing, and
+records source SHA-256 digests.
+
+| Cohort | Samples with age | Complete 353/353 | Pearson r | Spearman rho | MAE (years) | RMSE (years) | Median abs. error (years) | Mean bias (years) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GSE40279 (Hannum 2013, whole blood) | 656 | 656 | 0.918344 | 0.914856 | 4.7737 | 6.3259 | 3.8666 | -2.3427 |
+| GSE41169 (Horvath 2012, whole blood) | 95 | 76 | 0.941753 | 0.919262 | 2.9026 | 3.9125 | 2.0785 | +0.4974 |
+| Combined | 751 | 732 | - | - | - | - | - | - |
+
+GSE41169 has 19 samples with at least one missing Horvath CpG. They are
+excluded and counted, not imputed. GSE40279 has calibration slope 0.79658
+and intercept 10.6833 years, which shows compression toward the mean in older
+adults. GSE50660 was also screened and rejected because its matrix lacks 2 of
+the 353 Horvath probes (`cg05755779`, `cg25683012`); the validator fails
+closed on any matrix that does not contain all 353 probes.
+
+These are external public cohorts, but they are not prospectively held-out
+clinical test sets: Horvath 2013 trained on public data from the same era,
+and GSE41169 comes from the Horvath group. The results show that the scoring
+code reproduces the expected group-level chronological-age signal. They do
+not make the clock a diagnostic test for one person.
+
+Run `make validate_external` to generate both JSON reports. See
+`data/SOURCES.md` for URLs, citations, digests, and the full note on what
+these data do and do not show, and `docs/CLINICAL_TRANSLATION_PLAN.md` for
+the concrete validation gates that clinical use still requires.
+
+## Showcase film
+
+The 48-second 4K60 film is generated from source in `demo/render_hq.rs`
+and `demo/audio.rs`, using backplates and font atlases in `demo/assets/`
+and `demo/fonts/`. It shows the real Horvath clock on GSE54848, the two
+external validation cohorts (GSE40279 and GSE41169), the reversible kernel,
+the OSKM trajectory, the HWX ANE path, garbled screening, fail-closed proof
+receipts, and the clinical boundary.
+
+```sh
+rustc -O demo/render_hq.rs -o build/render_hq
+./build/render_hq build/rev_genesis_film_4k60.mp4 3840 2160 60 48
+```
+
+The renderer calls `ffmpeg` from `FFMPEG` or a standard install location.
+Current master: 48.00 s, 3840x2160, 60 fps, H.264 High, AAC stereo 48 kHz,
+329 MB. SHA-256:
+`8e6a09a49c9b9456e519bc4b392969c57cd284bf72a091c716587abc9c33f840`.
+A desktop copy is at `/Users/adamclark/Desktop/Rev-Genesis_Film_4K60_2026.mp4`.
+
 ## Honest limits
 
 - **In vitro is not in vivo.** GSE54848 is cultured human dermal fibroblasts
@@ -286,8 +339,10 @@ iPSCs; they are not a partial in-vivo reprogramming result.
   deterministic computational testbed, not a biological model, and they do
   not ingest real patient omics or predict human outcomes.
 - **No wet lab or clinical validation.** Nothing in this repository has been
-  tested in cells, animals or humans by this project. Real medical use needs
-  independent experimental and clinical validation and regulatory review.
+  tested in cells, animals or humans by this project. External cohort
+  validation is computational only. Real medical use needs CLIA analytical
+  validation, animal safety data, human trials, and regulatory review. The
+  concrete gate list is in `docs/CLINICAL_TRANSLATION_PLAN.md`.
 - The systemic kernel runs 8 major tissue lineages; the 14-compartment
   twin is encoded in the host table and the extra 6 compartments are
   not part of the ANE 28-lane graph.

@@ -2,6 +2,7 @@
 //! scheduling, systemic digital-twin tables, ANE data generation, and
 //! three-plane parity / safety certificate verification.
 
+mod cohort;
 mod pulse_scheduler;
 mod real_clock;
 mod rev_codegen;
@@ -33,6 +34,7 @@ fn usage() -> ! {
          \x20 rev-genesis verify [--logs DIR] [--certs DIR] [--kernels DIR] [--out FILE]\n\
          \x20 rev-genesis real-clock [coeff.csv] [matrix.txt.gz] [out.json]\n\
          \x20 rev-genesis real-age [coeff.csv] <beta_profile.tsv>\n\
+         \x20 rev-genesis validate-cohort <coeff.csv> <matrix.txt.gz> <out.json>  independent cohort check\n\
          \x20 rev-genesis rev-age-fp <coeff.csv> <beta_profile.tsv>   strict fixed-point age\n\
          \x20 rev-genesis gen-rev-kernels [coeff.csv] [matrix.gz] [out_dir]\n"
     );
@@ -291,6 +293,16 @@ fn main() {
                 usage();
             }
             real_clock::run_real_age(&args[2], &args[3]).map(|lines| {
+                for l in lines {
+                    println!("{l}");
+                }
+            })
+        }
+        "validate-cohort" => {
+            if args.len() != 5 {
+                usage();
+            }
+            cohort::run_validate_cohort(&args[2], &args[3], &args[4]).map(|lines| {
                 for l in lines {
                     println!("{l}");
                 }

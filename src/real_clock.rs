@@ -25,7 +25,7 @@ pub struct HorvathModel {
     pub cpgs: Vec<(String, f64)>,
 }
 
-fn strip_quotes(s: &str) -> &str {
+pub(crate) fn strip_quotes(s: &str) -> &str {
     let t = s.trim();
     t.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(t)
 }
@@ -70,7 +70,7 @@ pub fn parse_horvath_csv(path: &Path) -> Result<HorvathModel, String> {
     Ok(HorvathModel { intercept, cpgs })
 }
 
-fn parse_quoted_tsv(line: &str) -> Vec<String> {
+pub(crate) fn parse_quoted_tsv(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut in_q = false;
